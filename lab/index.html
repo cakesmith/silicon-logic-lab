@@ -1,0 +1,237 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Silicon · Logic Lab</title>
+<link rel="stylesheet" href="lab.css">
+</head>
+<body>
+<header>
+  <div class="brand"><svg viewBox="0 0 36 36" width="34" height="34" fill="none" stroke="currentColor" stroke-width="2"><rect x="6" y="6" width="24" height="24" rx="5"/><path d="M12 1v5m6-5v5m6-5v5M12 30v5m6-5v5m6-5v5M1 12h5m-5 6h5m-5 6h5m24-12h5m-5 6h5m-5 6h5M13 22h10v-4H13v-4h10"/></svg>Silicon</div>
+  <button id="showLibrary"><svg width="18" height="18" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M3 3v14M7 3v14M11 3v14M14 3l3 14"/></svg>Chip library</button>
+  <label><span>Circuit</span><select id="demo" aria-label="Select circuit"></select></label>
+  <div class="spacer"></div>
+  <label><span>Logic package</span><select id="pack" aria-label="Logic package"><option>basic</option><option>std_logic_1164</option></select></label>
+  <button id="cpuOpen">Run CPU</button>
+  <button id="help" aria-label="Open guide">Guide</button>
+</header>
+<main>
+<section id="editor">
+  <div class="bar"><h2>Source</h2><span class="spacer"></span><button id="restore" class="quiet">Restore</button><button id="build">Compile</button></div>
+  <div id="architectures" hidden><label>Architecture<select id="architecture" aria-label="Architecture"></select></label><button id="compareArch">Compare</button></div>
+  <div id="archResult" hidden role="status"></div>
+  <div class="editing"><pre id="highlight" aria-hidden="true"></pre><textarea id="src" aria-label="Silicon definition" wrap="off" spellcheck="false" autocorrect="off" autocapitalize="off"></textarea></div>
+  <div id="status" role="status"></div>
+  <details id="deps" open><summary>Dependencies</summary><div id="direct"></div></details>
+</section>
+<section id="stage">
+  <div class="bar">
+    <h2 id="canvasTitle">Schematic</h2><div class="spacer"></div>
+    <div class="tabs"><button id="compile">Compile</button><button id="trace">Trace</button><button id="propagate">Propagate</button><button id="settle" title="Compute the final values without replaying gate delays">Settle</button></div>
+  </div>
+  <nav id="crumbs" aria-label="Circuit hierarchy" hidden></nav>
+  <div id="clockbar" hidden>
+    <span class="clockname"><svg width="30" height="17" viewBox="0 0 30 17" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 15h6V2h12v13h10"/></svg><span id="phase"></span></span>
+    <span class="spacer"></span>
+    <button id="edge" title="Advance one clock edge">Edge</button>
+    <button id="cycle" title="Advance two clock edges">Cycle</button>
+    <button id="runclock">Run clock</button>
+  </div>
+  <div id="board">
+    <div class="boardTitle"><button hidden id="leave" aria-keyshortcuts="Escape" title="Return to the circuit (Escape)">Exit gate view <kbd>Esc</kbd></button><strong id="chip"></strong><span id="count"></span></div>
+    <div id="viewport"><svg id="diagram" role="group" aria-label="Circuit diagram"></svg></div>
+    <div class="float"><button hidden id="backWord">Back to circuit</button><button hidden id="bitsView">Bus values</button><select hidden id="lane" aria-label="Bit index"></select><button hidden id="inspectBit">Inspect bit</button><button id="expand">Expand chips</button><div class="spacer"></div><div class="tabs"><button id="minus" aria-label="Zoom out">−</button><button id="fit">Fit</button><button id="plus" aria-label="Zoom in">+</button></div></div>
+  </div>
+  <div class="transport">
+    <button id="reset" title="Reset circuit" aria-label="Reset circuit">↺</button>
+    <button id="prev" title="Previous step" aria-label="Previous step">|◀</button>
+    <button id="play" class="primary">▶ Play</button>
+    <button id="next" title="Next step" aria-label="Next step">▶|</button>
+    <button id="end" title="Jump to final step">End</button>
+    <select id="speed" aria-label="Playback speed"><option>0.5×</option><option selected>1×</option><option>2×</option><option>4×</option></select>
+    <span class="spacer"></span><span id="step"></span>
+  </div>
+</section>
+<aside>
+  <div class="bar"><h2>Inspector</h2></div><div id="goDefinition"></div>
+  <div id="instanceTools" hidden></div>
+  <div class="scroll">
+    <div class="section" id="ports"><div id="operations"></div><h3>Inputs</h3><div id="inputs"></div><h3>Outputs</h3><div id="outputs"></div></div>
+    <div class="section" id="dff" hidden>
+      <h3>Flip-flop</h3>
+      <label>Drive Q<select id="driver" aria-label="DFF implementation"><option value="primitive">Primitive</option><option value="gates">NAND gates</option></select></label>
+      <div id="compare"></div>
+      <button id="inside" aria-controls="diagram" aria-expanded="false">Inspect NAND gates</button>
+    </div>
+    <div id="inspect" class="section"></div><div id="watches" class="section" hidden></div>
+    <div class="section"><h3>Try it</h3><p id="hint"></p></div>
+  </div>
+</aside>
+<section id="history">
+  <div class="bar"><h2 id="historyTitle">Signal history</h2><div id="label"></div><button id="why" hidden>Why these rounds?</button></div>
+  <div id="wave"></div>
+</section>
+</main>
+<dialog id="cpu" aria-labelledby="cpuTitle">
+  <div class="cpuHead"><div><h2 id="cpuTitle">Hack CPU</h2><small id="cpuCount"></small></div><span class="spacer"></span>
+    <select id="program" aria-label="Program"><option value="0">Add 2 + 3</option><option value="1">Sum 1 through 100</option><option value="2">Counter loop</option></select>
+    <button id="chooseRom">Load .hack</button><input type="file" id="romFile" accept=".hack,.txt" hidden><button id="cpuClose">Close</button>
+  </div>
+  <div class="cpuStats" id="cpuStats"></div>
+  <div class="cpuActions">
+    <button id="cpuReset">Reset</button><button id="cpuStep">Step</button><button id="cpuRun" class="primary">Run</button>
+    <button id="cpuCheck" title="Step with both the scheduled circuit and the gate simulator">Verify step</button>
+    <button id="cpuInspect">Inspect next</button><span class="spacer"></span><small id="cpuRate"></small>
+  </div>
+  <div class="machine">
+    <div>
+      <div class="cpuHead"><h3>Program ROM</h3><span class="spacer"></span><small>Click a line to break</small></div>
+      <div id="rom"></div>
+    </div>
+    <div>
+      <div class="cpuHead"><h3>Next instruction</h3></div>
+      <div class="instruction"><strong id="cpuNext"></strong><code id="cpuBinary"></code></div>
+      <div class="cpuHead"><h3>Data RAM</h3><span class="spacer"></span><label>From <input id="ramAddress" type="number" value="0" min="0" max="32760"></label></div>
+      <div id="ram"></div>
+    </div>
+  </div>
+  <div class="cpuBottom"><code id="cpuLast"></code><p id="cpuNote" role="status"></p><small>Scheduled gates · 32K flat RAM · No screen or keyboard. Inspect next opens a copy of the paused state.</small></div>
+</dialog>
+<dialog id="library" aria-labelledby="libTitle">
+  <div class="libTop"><h2 id="libTitle">Chip library</h2><button id="libBack">Back</button><span class="spacer"></span><button id="newChip">+ New chip</button><button id="closeLibrary">Close</button></div>
+  <div class="libBody">
+    <nav aria-label="Library sections">
+      <input id="findChip" type="search" placeholder="Find a chip…" aria-label="Search all chips">
+      <select id="shelf" aria-label="Library section"><option value="project">Project chips</option><option value="package">Logic packages</option><option value="operator">Bus operations</option></select>
+      <select id="browsePack" aria-label="Browse logic package"><option>basic</option><option>std_logic_1164</option></select>
+      <div id="catalog"></div>
+    </nav>
+    <article id="definition"></article>
+  </div>
+  <div class="libFoot"><span id="libraryNote" role="status"></span><span class="spacer"></span><button id="importProject">Import</button><button id="exportProject">Export</button><input type="file" id="projectFile" accept=".json" hidden></div>
+</dialog>
+<dialog id="rounds" aria-labelledby="whyTitle"><form method="dialog"><button style="float:right">Close</button></form><h2 id="whyTitle">How the circuit settled</h2><div id="explanation"></div></dialog>
+<dialog id="guide" aria-labelledby="guideTitle">
+  <form method="dialog"><h2 id="guideTitle">Silicon field guide</h2><button>Close</button></form>
+  <nav aria-label="Guide sections">
+    <button aria-controls="guideUse" aria-pressed="true">Using the lab</button>
+    <button aria-controls="guideCore" aria-pressed="false">Original core</button>
+    <button aria-controls="guideSpeed" aria-pressed="false">Faster runs</button>
+  </nav>
+  <div class="guideBody" tabindex="0" role="region" aria-label="Guide content">
+  <article id="guideCore" hidden>
+    <h3>What remains of the original Silicon?</h3>
+    <p>Nick LaRosa wrote Silicon. The lab still runs his gate functions and uses his logic tables. The lab rewrote the code that decides <strong>when to call each gate</strong> and <strong>where to save its result</strong>.</p>
+    <h4>How the original worked</h4>
+    <ol>
+      <li><code>use()</code> chose a package of logic rules and loaded its chips into a library.</li>
+      <li><code>add()</code> registered a chip by name. It read its inputs (<code>in</code>) and outputs (<code>out</code>). It gave each nested expression a signal name.</li>
+      <li><code>simulate()</code> returned a function to call with input values. If the chip had its own calculation (<code>sim</code>), Silicon ran it directly.</li>
+      <li>For a chip described by connections (<code>arch</code>), <code>trace()</code> started at each output. It found the inputs needed to calculate that output, then ran the gates and saved the results.</li>
+      <li>If a connection led back to a signal already under calculation, Silicon read its saved value. If that value changed, it tried again once before reporting a problem.</li>
+    </ol>
+    <h4>One example from the original code</h4>
+    <p>Here is how the <a href="https://github.com/cakesmith/silicon/blob/de723a6e37af228488bb367788818d6c2753dccd/src/silicon.js#L48-L56" target="_blank" rel="noopener noreferrer">original NOR chip</a> connects two gates.</p>
+    <pre><code>arch: {
+  x  : {or: ['a', 'b']},
+  out: {not: 'x'}
+}</code></pre>
+    <ol>
+      <li>To calculate <code>out</code>, NOT needs <code>x</code>.</li>
+      <li>To calculate <code>x</code>, OR needs <code>a</code> and <code>b</code>.</li>
+      <li>With <code>a = 1</code> and <code>b = 0</code>, OR gives <code>x = 1</code>.</li>
+      <li>NOT uses that value immediately. The answer is <code>out = 0</code>.</li>
+    </ol>
+    <p>The original did this in one call. The lab added rounds later for <strong>Propagate</strong>.</p>
+    <button class="guideNext" data-page="guideSpeed">Compare the NOR steps</button>
+    <h4>Which parts survived?</h4>
+    <dl>
+      <dt>Original code still running</dt>
+      <dd><a href="https://github.com/cakesmith/silicon/blob/de723a6e37af228488bb367788818d6c2753dccd/src/silicon.js#L13-L59" target="_blank" rel="noopener noreferrer">basic</a> keeps the original NOT, AND and OR functions and the NOR connections above. The lab displays the internal value −1 as 1 and 0 as 0.</dd>
+      <dd><a href="https://github.com/cakesmith/silicon/blob/de723a6e37af228488bb367788818d6c2753dccd/src/silicon.js#L60-L257" target="_blank" rel="noopener noreferrer">std_logic_1164</a> keeps the nine logic values, lookup tables, input and output conversions, and gate definitions. This package already included XOR and defined NAND using AND and NOT.</dd>
+      <dt>A change to an original function</dt>
+      <dd><code>resolved</code> combines values from several sources on one wire. The original started with the first value and combined it with itself before reading the rest. The lab starts with the first value and continues with the second. It uses the same table.</dd>
+      <dt>Same purpose, rewritten code</dt>
+      <dd>The lab rewrote <a href="https://github.com/cakesmith/silicon/blob/de723a6e37af228488bb367788818d6c2753dccd/src/silicon.js#L262-L363" target="_blank" rel="noopener noreferrer">add, use and reset</a>. The compiler now checks the connections and makes a separate list of gates. It leaves the source alone. Two copies of a chip can keep separate values.</dd>
+      <dd>The lab also rewrote <a href="https://github.com/cakesmith/silicon/blob/de723a6e37af228488bb367788818d6c2753dccd/src/silicon.js#L367-L499" target="_blank" rel="noopener noreferrer">simulate and trace</a>. <strong>Trace</strong> is closest to the original. It still works back from outputs and allows one retry. It now distinguishes a finished calculation used twice from a calculation that depends on itself. It checks remaining gates too. A failed run leaves the previous state intact.</dd>
+      <dt>Added in the lab</dt>
+      <dd>The lab added NAND and XOR to <code>basic</code>. It added a wire buffer, a selector and a clocked flip-flop to both packages. Buses, registers, the shared clock, named architectures, the Hack CPU and the visual controls came later.</dd>
+      <dt>Still unfinished</dt>
+      <dd>The original had VHDL text for some gates. <a href="https://github.com/cakesmith/silicon/blob/de723a6e37af228488bb367788818d6c2753dccd/src/silicon.js#L501-L514" target="_blank" rel="noopener noreferrer">synthesize()</a> was unfinished. The lab still cannot generate an FPGA design.</dd>
+    </dl>
+    <h4>When did the simulator change?</h4>
+    <ol>
+      <li><strong>First browser version.</strong> The lab split the original file into the chip library, gate definitions, compiler and simulator. It rewrote Trace and added Propagate.</li>
+      <li><strong>Clocks and buses.</strong> The simulator changed again. It learned to update stored bits together on a clock edge. It also learned to accept a group of bits as one input and return a group as one output.</li>
+      <li><strong>Faster runs.</strong> The compiler changed to support more ways to connect chips. Separate code now runs Settle and the fast CPU. The existing simulator stayed unchanged in this step.</li>
+    </ol>
+    <details>
+      <summary>Source files and checks</summary>
+      <p>Compared with <a href="https://github.com/cakesmith/silicon/blob/de723a6e37af228488bb367788818d6c2753dccd/src/silicon.js" target="_blank" rel="noopener noreferrer">cakesmith/silicon at de723a6</a>. The lab passes all 20 tests in the <a href="https://github.com/cakesmith/silicon/blob/de723a6e37af228488bb367788818d6c2753dccd/test/silicon_spec.js" target="_blank" rel="noopener noreferrer">original test file</a>. These tests cover specific examples. Other inputs, especially feedback loops, can behave differently.</p>
+      <ul>
+        <li><code>src/packs.js</code> holds the gate definitions and tables.</li>
+        <li><code>src/silicon.js</code> manages the library and the functions callers use.</li>
+        <li><code>src/compiler.js</code> and <code>src/words.js</code> turn chips and buses into connected gates.</li>
+        <li><code>src/simulator.js</code> runs Trace and Propagate. <code>src/dff.js</code> handles flip-flops.</li>
+        <li><code>src/schedule.js</code> orders gates for Settle and Run CPU. <code>lab/cpu.js</code> updates registers and memory.</li>
+      </ul>
+    </details>
+  </article>
+  <article id="guideSpeed" hidden>
+    <h3>How can the same gates run faster?</h3>
+    <p>A gate function calculates one result. Other code decides when to call it. Settle and Run CPU use a separate list that puts each gate after the gates it depends on. They can skip repeated calculations. The lab added this code without editing Trace or Propagate.</p>
+    <h4>Try the original NOR circuit</h4>
+    <p>OR calculates <code>x</code> from <code>a</code> and <code>b</code>. NOT reverses <code>x</code> to give <code>out</code>. This example runs separately from your open circuit.</p>
+    <div class="guideExample">
+      <div class="guideControls"><strong id="norInputs"></strong><button id="norToggle"></button></div>
+      <div aria-live="polite" aria-atomic="true">
+        <table aria-label="NOR results after changing input a">
+          <thead><tr><th scope="col">Propagate</th><th scope="col">x</th><th scope="col">out</th></tr></thead>
+          <tbody id="norRounds"></tbody>
+        </table>
+        <p id="norResult"></p>
+      </div>
+    </div>
+    <ol>
+      <li><strong>Trace</strong> starts at the output, finds that it needs OR first, then calculates OR and NOT.</li>
+      <li><strong>Propagate</strong> reads all values from the start of each round. In round 1, NOT still reads the old <code>x</code>. In round 2, it reads the new <code>x</code>. Round 3 confirms that nothing changed. The clock never advances.</li>
+      <li><strong>Settle</strong> works out the order once. It calls OR, then gives the new <code>x</code> directly to NOT. Both calls use the same gate calculation as Propagate. It saves only the final result for display.</li>
+    </ol>
+    <p>Settle can do this in one pass when there is no clock or feedback loop. With either one, it runs the detailed checks and shows fewer steps. It still reports a circuit that keeps changing.</p>
+    <h4>What Run CPU does differently</h4>
+    <ol>
+      <li>It compiles the project’s HackCPU with <code>basic</code>. It records the order of the gates and where each wire’s value goes.</li>
+      <li>For one instruction, it reads the current registers, instruction and memory value. It calls each gate between registers once, using the gate’s own <code>sim</code> function.</li>
+      <li>If the CPU requests a write, the runner uses the old address in A. Then it updates A, D and the program counter together.</li>
+      <li>The runner skips the detailed clock simulation, the NAND gates inside each flip-flop and the history of intermediate values. It uses arrays for program and data memory.</li>
+    </ol>
+    <p><strong>Check one instruction.</strong> Open Run CPU and choose Verify step. The lab also runs that instruction with Propagate and a rising clock edge. It compares the next A, D and program counter values, the data to write and the write signal.</p>
+    <button class="guideNext" data-page="guideCore">Read about the original core</button>
+  </article>
+  <article id="guideUse">
+<p><b>Settle</b> calculates combinational results in a single dependency-ordered pass. For feedback or clocked chips it keeps the detailed stability and clock checks and shows a compact history. Choose Propagate to see individual rounds or End to skip the rest of a replay.</p>
+<p><b>Full adder</b> uses two HalfAdder instances. Select a block and choose Enter, or double-click it. The path above the canvas and Escape take you back. Expand opens a block in place. Watch pins across levels and select Break on change to pause playback or a running clock.</p>
+<p><b>Named architectures</b> share one set of inputs and outputs. Replace arch with architectures, a map of names to wiring objects. The architecture field chooses the saved default. Switching in the selector recompiles a preview with fresh state. Compare tests all binary inputs for small combinational chips, or the current input for wider ones.</p>
+<p><b>Run CPU</b> runs the HackCPU chip with binary logic. Use the supplied programs or load one 16-bit binary instruction per line. The runner uses flat RAM and ROM. It stops outside the loaded program. Inspect next opens the gate view before the next edge. The runner keeps a separate paused snapshot.</p>
+<p><b>Chip library</b> lists project chips, logic packages and compiler bus operations. Select a gate or expression and choose Go to definition. You can also click a dependency below Source. Back retraces your definitions and Close returns to the simulation.</p>
+<p><b>Project chips</b> are shared. HalfAdder uses Xor, a project chip built from four nand gates. Lowercase xor belongs to the selected package. Use New chip to create a reusable design. Compile saves valid edits to this browser and checks dependent circuits. Restore returns a starter chip to its original design or discards a custom chip’s draft. Export and Import move saved definitions between browsers. Drafts last until the page closes.</p>
+<p>Choose a circuit and click a pin or a switch to change an input. Select a gate to locate its expression and inspect the values. Drag the schematic to pan. Use Fit to recenter.</p>
+<p><b>Compile</b> validates your source and lets you replay how expressions become named signals and connected cells. Use an object with name, in, out and arch, or an array with the top chip last. Names are case sensitive. Only data literals and // comments are accepted.</p>
+<p><b>Trace</b> follows each output back to its dependencies. A gate reads the saved value when a feedback loop closes. Silicon retries once if that value changes.</p>
+<p><b>Propagate</b> reads all gates from one snapshot, then updates them together. One round represents one primitive logic level. These steps model neither clock edges nor physical delays.</p>
+<p><b>Buses</b> declare a width from 1 to 32 in a port name such as <code>'x[16]'</code>. Use <code>'x'</code> for the whole word, <code>'x[0]'</code> for its least significant bit, or <code>'x[15]'</code> for the sign bit. Internal widths follow the wiring. Data inputs must match in width. In the Inspector, enter decimal, <code>0x</code> hex or <code>0b</code> binary and press Enter. In the nine-valued package you can also enter a full logic string such as <code>01XZ</code> for a four-bit word.</p>
+<p><b>Inspect bit</b> shows the actual gates for one position of a selected operation. Choose another bit to follow carry propagation. Back to circuit or Escape returns to the overview. Select a register bit before opening its NAND gates. In the bus overview, scroll to see all signals. Gate and bus labels use hexadecimal for words.</p>
+<p><b>Bus operations</b> include bitwise and, or, xor, not, buf, nand, nor and dff. <code>mux: [a,b,sel]</code> picks a for 0 and b for 1. <code>clear</code> and <code>flip</code> take a bus and a single control bit. <code>add</code> ripples carry from low to high and drops overflow. <code>isZero</code> reduces a bus to one flag. Use instance.port to connect one of several outputs, such as first.sum or alu.out[15]. A quoted wire assignment compiles to a buffer. Declare matching widths on their ports. The last chip in the source array is the top level.</p>
+<p><b>Hack ALU</b> first zeroes and then optionally inverts each operand. The f bit selects addition (1) or AND (0). The no bit inverts that result. The flags zr and ng indicate a zero result and a set sign bit respectively. The Operation selector sets all six pins together. Click a control pin to experiment with other combinations. Select a block or switch to Bus values to inspect intermediate words.</p>
+<p><b>Clocked circuits</b> use <code>q: {dff: 'd'}</code>. The &gt; mark identifies a rising-edge flip-flop on the shared default clock. Edge advances half a cycle. Cycle advances two edges. Run clock repeats at the selected playback speed. The counter counts rising edges.</p>
+<p><b>Drive Q</b> chooses which implementation drives all flip-flops. Both run on every edge and must agree. Inspect NAND gates shows the two latches inside the selected DFF. Choose <b>Back to circuit</b> or press <kbd>Esc</kbd> to return without resetting the simulation. The first follows D while CLK is low. At the rising edge it closes, then the second opens and transfers the held value to Q. The simulator assumes ideal non-overlapping phases. The internal diagram shows settled NAND values per frame.</p>
+<p><b>Clock history</b> retains the latest 96 frames. Sample and commit are separate views of one rising edge. Pin changes and clock steps operate on the latest state. A reset restores the demo seed and starts low. Unseeded flip-flops start at 0 in basic or U in std_logic_1164. Weak inputs L and H capture as 0 and 1, U stays U, and Z, W, X and − capture as X.</p>
+<p>Play replays the current evaluation. Selecting a step inspects its snapshot. New inputs use the last settled result, even while viewing an earlier step. Reset clears stored values and reapplies current inputs. Recompiling or changing a package starts a fresh instance. Changing evaluation mode keeps the current register contents.</p>
+<p><b>basic</b> displays all 32 bits high (−1) as 1 and all low as 0. <b>std_logic_1164</b> supports 0, 1, uninitialized U, unknown X, high impedance Z, weak unknown W, weak low L, weak high H and don't care −. Use resolved for an explicit shared wire.</p>
+<p>The lab supports up to 2,048 expanded cells. Both top-level chips and structural subchips may have multiple outputs.</p>
+  </article>
+  </div>
+</dialog>
+<script src="bundle.js"></script>
+</body></html>

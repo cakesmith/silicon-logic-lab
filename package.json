@@ -1,0 +1,28 @@
+{
+  "name": "silicon-logic-lab",
+  "version": "0.2.2",
+  "description": "Browser-based logic simulator and interactive Hack CPU built from Silicon",
+  "main": "src/silicon.js",
+  "scripts": {
+    "test": "node test/legacy.js && node --test test/*.test.js",
+    "build": "node build.js"
+  },
+  "keywords": [
+    "hardware",
+    "software"
+  ],
+  "author": "Nick LaRosa",
+  "license": "GPL",
+  "dependencies": {},
+  "directories": {
+    "test": "test"
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/cakesmith/silicon-logic-lab.git"
+  },
+  "bugs": {
+    "url": "https://github.com/cakesmith/silicon-logic-lab/issues"
+  },
+  "homepage": "https://github.com/cakesmith/silicon-logic-lab"
+}
