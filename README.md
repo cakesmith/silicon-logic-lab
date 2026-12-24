@@ -1,5 +1,7 @@
 # Silicon Logic Lab
 
+**[Try Silicon Logic Lab in your browser](https://silicon-logic-lab-6170da.fandango7946.chatgpt.site)** — Toggle an input on the full adder and watch the sum and carry change.
+
 Define logic chips in JavaScript objects, connect them into circuits and inspect each calculation in the browser. Start with a single gate or run a Hack machine-code program, pause it and examine the gates that compute the next instruction.
 
 This project extends [Nick LaRosa’s original Silicon](https://github.com/cakesmith/silicon/tree/de723a6e37af228488bb367788818d6c2753dccd). Open **Guide** and select **Original core** to see which code survived, which functions changed and how the original NOR circuit works.
